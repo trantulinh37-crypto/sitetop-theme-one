@@ -2519,7 +2519,11 @@ window._stoWidgetClick=function(){
            đều đi qua _stoBatDauGio(). */
 
         // If no Turnstile OR already solved → start countdown directly
-        if(!C.tsKey||state.captchaToken){
+        /* 02/12/2026 (chủ site): CHỈ xác minh ở bước 1. Trang bước 2 (khách bấm link nội bộ sang) không bắt
+           giải lại — server đã ghi cờ captcha_ok cho CẢ PHIÊN từ bước 1 (TTL 2 giờ), cổng xin mã vẫn kiểm cờ đó.
+           Trước đây bước 2 hiện khung xác minh lần nữa và có lúc kẹt "Đang mở xác minh…" dù Cloudflare báo
+           Thành công. */
+        if(!C.tsKey||state.captchaToken||state.step2Mode){
             if(btnEl){btnEl.innerHTML='<span id="tno-btn-text">Vui lòng đợi</span><span id="tno-cd"></span>';}
             _stoBatDauGio();
             return;
