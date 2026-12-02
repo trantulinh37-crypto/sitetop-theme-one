@@ -170,10 +170,13 @@ add_action( 'init', function() {
    icon trong câu hướng dẫn ở trang unlock — đúng hai chỗ "nút lấy code".
    Logo thương hiệu (sitetop-logo.png, nền vàng) vẫn giữ nguyên cho các nơi khác.
    ============================================================ */
+/* 02/12/2026 (chủ site): nút lấy code .one đổi sang KHIÊN KHOÁ xanh lá (widget-code-icon-khien*.png) — CHỈ đổi mẫu icon,
+   chức năng/CSS nút giữ nguyên (khiên vẽ gọn trong vòng tròn nên lớp cắt tròn của nút không cắt mất hình).
+   Tên file MỚI vì Cloudflare giữ ảnh 7 ngày. Lùi về ST: đổi lại tên file dưới đây + nâng $ver. */
 add_action( 'init', function() {
-    $ver = 'icon-code-20260909-st-chunho';
+    $ver = 'icon-code-20261202-khien';
     if ( get_option( 'sitetop_logo_version' ) !== $ver ) {
-        update_option( 'sitetop_widget_icon', sitetop_logo_url( 'widget-code-icon.png' ) );
+        update_option( 'sitetop_widget_icon', sitetop_logo_url( 'widget-code-icon-khien.png' ) );
         update_option( 'sitetop_logo_version', $ver );
     }
 } );
@@ -606,13 +609,18 @@ function sitetop_logo_url( $file ) {
  */
 function sitetop_widget_icon_srcset( $icon_url ) {
     $duong = (string) parse_url( (string) $icon_url, PHP_URL_PATH );
-    $mau   = (string) parse_url( SITETOP_URL . '/assets/img/widget-code-icon.png', PHP_URL_PATH );
-    if ( $duong === '' || $mau === '' || $duong !== $mau ) return '';
+    // 02/12/2026: nhận cả bộ khiên (widget-code-icon-khien*) lẫn bộ ST cũ (widget-code-icon*) — cùng cỡ, cùng cách nhúng.
+    $goc = '';
+    foreach ( array( 'widget-code-icon-khien', 'widget-code-icon' ) as $_ten ) {
+        $_mau = (string) parse_url( SITETOP_URL . '/assets/img/' . $_ten . '.png', PHP_URL_PATH );
+        if ( $duong !== '' && $_mau !== '' && $duong === $_mau ) { $goc = $_ten; break; }
+    }
+    if ( $goc === '' ) return '';
     $ra = array();
     foreach ( array( 52 => '1x', 104 => '2x', 156 => '3x', 208 => '4x' ) as $px => $dpr ) {
-        $file = 'widget-code-icon-' . $px . '.png';
+        $file = $goc . '-' . $px . '.png';
         if ( ! file_exists( SITETOP_DIR . '/assets/img/' . $file ) ) return '';
-        $webp = SITETOP_DIR . '/assets/img/widget-code-icon-' . $px . '.webp';
+        $webp = SITETOP_DIR . '/assets/img/' . $goc . '-' . $px . '.webp';
         if ( ( $px === 104 || $px === 156 ) && is_readable( $webp ) && filesize( $webp ) < 12000 ) {
             $ra[] = 'data:image/webp;base64,' . base64_encode( (string) file_get_contents( $webp ) ) . ' ' . $dpr;
             continue;
