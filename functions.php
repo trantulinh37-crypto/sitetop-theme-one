@@ -174,9 +174,9 @@ add_action( 'init', function() {
    chức năng/CSS nút giữ nguyên (khiên vẽ gọn trong vòng tròn nên lớp cắt tròn của nút không cắt mất hình).
    Tên file MỚI vì Cloudflare giữ ảnh 7 ngày. Lùi về ST: đổi lại tên file dưới đây + nâng $ver. */
 add_action( 'init', function() {
-    $ver = 'icon-code-20261202-khien';
+    $ver = 'icon-code-20261202-khien-dam';   // 02/12 tối: chủ site "tăng độ đậm icon" — bộ khiên màu đậm hơn
     if ( get_option( 'sitetop_logo_version' ) !== $ver ) {
-        update_option( 'sitetop_widget_icon', sitetop_logo_url( 'widget-code-icon-khien.png' ) );
+        update_option( 'sitetop_widget_icon', sitetop_logo_url( 'widget-code-icon-khien-dam.png' ) );
         update_option( 'sitetop_logo_version', $ver );
     }
 } );
@@ -611,7 +611,7 @@ function sitetop_widget_icon_srcset( $icon_url ) {
     $duong = (string) parse_url( (string) $icon_url, PHP_URL_PATH );
     // 02/12/2026: nhận cả bộ khiên (widget-code-icon-khien*) lẫn bộ ST cũ (widget-code-icon*) — cùng cỡ, cùng cách nhúng.
     $goc = '';
-    foreach ( array( 'widget-code-icon-khien', 'widget-code-icon' ) as $_ten ) {
+    foreach ( array( 'widget-code-icon-khien-dam', 'widget-code-icon-khien', 'widget-code-icon' ) as $_ten ) {
         $_mau = (string) parse_url( SITETOP_URL . '/assets/img/' . $_ten . '.png', PHP_URL_PATH );
         if ( $duong !== '' && $_mau !== '' && $duong === $_mau ) { $goc = $_ten; break; }
     }
