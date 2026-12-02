@@ -63,6 +63,7 @@ if(isset($_POST['campaign_action']) && wp_verify_nonce($_POST['_wpnonce'],'sitet
             $wpdb->update($prefix.'keyword_campaigns', ['status'=>'paused','updated_at'=>$now], ['id'=>$campaign_id]);
             if($campaign_row->order_id) $wpdb->update($prefix.'customer_orders', ['status'=>'paused','updated_at'=>$now], ['id'=>$campaign_row->order_id]);
             delete_transient('sitetop_eligible_campaigns');
+            if (function_exists('sitetop_cn_nguon_bao_doi')) sitetop_cn_nguon_bao_doi('admin_dung'); // cầu nối hai chiều: báo .net
             echo '<div class="notice notice-warning"><p>Chiến dịch #'.$campaign_id.' đã tạm dừng.</p></div>';
         }
     } elseif($action === 'resume'){
@@ -83,6 +84,7 @@ if(isset($_POST['campaign_action']) && wp_verify_nonce($_POST['_wpnonce'],'sitet
             $now = sitetop_current_time();
             $wpdb->update($prefix.'keyword_campaigns', ['status'=>'rejected','reject_reason'=>$reason,'updated_at'=>$now], ['id'=>$campaign_id]);
             if($campaign_row->order_id) $wpdb->update($prefix.'customer_orders', ['status'=>'rejected','reject_reason'=>$reason,'updated_at'=>$now], ['id'=>$campaign_row->order_id]);
+            if (function_exists('sitetop_cn_nguon_bao_doi')) sitetop_cn_nguon_bao_doi('admin_tu_choi'); // cầu nối hai chiều: báo .net
             echo '<div class="notice notice-error"><p>Chiến dịch #'.$campaign_id.' đã bị từ chối.</p></div>';
         }
     } elseif($action === 'delete'){
@@ -136,6 +138,8 @@ if(isset($_POST['campaign_action']) && wp_verify_nonce($_POST['_wpnonce'],'sitet
         $kw_bat_go_tay = (in_array($task_type, array('keyword_search','traffic_direct'), true) && !empty($_POST['kw_bat_go_tay'])) ? 1 : 0;
         /* Không yêu cầu chuyển động (04/10/2026) — mọi loại camp đều dùng được, mặc định 0. */
         $khong_doi_cd = !empty($_POST['khong_doi_cd']) ? 1 : 0;
+        /* Cầu nối hai chiều (02/12/2026): cho sitetop.net nhận camp này — mặc định 0, chỉ camp bật mới được gửi sang .net. */
+        $cho_phep_nguon = !empty($_POST['cho_phep_nguon']) ? 1 : 0;
         $traffic_type = sanitize_text_field($_POST['traffic_type'] ?? '1step');
         $onsite_time = intval($_POST['onsite_time'] ?? 70);
         // Vi tri trang ket qua Google ma web dich dang dung. 1-10 la du: qua trang 10
@@ -224,7 +228,9 @@ if(isset($_POST['campaign_action']) && wp_verify_nonce($_POST['_wpnonce'],'sitet
             /* Chỉ ghi cột khi migration đã thêm xong — ghi cột chưa tồn tại là HỎNG CẢ CÂU
                INSERT, tức không tạo được chiến dịch nào. */
             if (get_option('sitetop_migration_khong_doi_cd_v1')) $camp_data['khong_doi_cd'] = $khong_doi_cd;
+            if (get_option('sitetop_migration_cho_phep_nguon_v1')) $camp_data['cho_phep_nguon'] = $cho_phep_nguon;
             $wpdb->insert($prefix.'keyword_campaigns', $camp_data);
+            if (!empty($camp_data['cho_phep_nguon']) && function_exists('sitetop_cn_nguon_bao_doi')) sitetop_cn_nguon_bao_doi('admin_tao'); // cầu nối: camp mới cho .net nhận
             echo '<div class="notice notice-success"><p>Đã tạo chiến dịch "'.$title.'" cho '.esc_html($customer?$customer->user_login:'#'.$customer_id).' (trạng thái: '.$status.')</p></div>';
         }
     }
@@ -279,6 +285,20 @@ $_cn_tong_pool = array();
 if ( function_exists('sitetop_cn_la_pool') && sitetop_cn_la_pool() && function_exists('sitetop_cn_la_camp_nguon') ) {
     $_cn_ids = array(); foreach ( $rows as $_r0 ) if ( sitetop_cn_la_camp_nguon( $_r0 ) ) $_cn_ids[] = (int) $_r0->id;
     if ( $_cn_ids ) foreach ( (array) $wpdb->get_results( "SELECT campaign_id, COUNT(*) AS n FROM {$prefix}shortlink_visits WHERE campaign_id IN (" . implode( ',', $_cn_ids ) . ") AND (step='verified' OR customer_paid=1) GROUP BY campaign_id" ) as $_r1 ) $_cn_tong_pool[ (int) $_r1->campaign_id ] = (int) $_r1->n;
+}
+/* Camp .one đang chia cho sitetop.net (cầu nối hai chiều 02/12/2026): tách phần .net đã làm (lượt gương qua shortlink pool) —
+   hôm nay và tổng, cùng công thức "verified hoặc khách đã trả". */
+$_sl_pool = (int) get_option( 'sitetop_cn_pool_shortlink', 0 );
+$_tu_net_hn = array(); $_tu_net_tong = array();
+if ( $_sl_pool > 0 ) {
+    $_chia = array(); foreach ( $rows as $_r0 ) if ( ! empty( $_r0->cho_phep_nguon ) ) $_chia[] = (int) $_r0->id;
+    if ( $_chia ) {
+        $_kn_net = sitetop_cn_khoang_ngay( $today_camp_date );
+        foreach ( (array) $wpdb->get_results( $wpdb->prepare(
+            "SELECT campaign_id, COUNT(*) AS n, SUM(created_at >= %s AND created_at < %s) AS hn FROM {$prefix}shortlink_visits
+             WHERE shortlink_id = %d AND campaign_id IN (" . implode( ',', $_chia ) . ") AND (step='verified' OR customer_paid=1) GROUP BY campaign_id",
+            $_kn_net[0], $_kn_net[1], $_sl_pool ) ) as $_r1 ) { $_tu_net_tong[ (int) $_r1->campaign_id ] = (int) $_r1->n; $_tu_net_hn[ (int) $_r1->campaign_id ] = (int) $_r1->hn; }
+    }
 }
 $wpdb->suppress_errors(false);
 
@@ -358,6 +378,7 @@ $lbl='style="display:block;font-size:11px;font-weight:600;margin-bottom:3px;colo
             <div><label <?php echo $lbl; ?>>Loại dịch vụ</label><select name="task_type" id="adm_task_type" <?php echo $inp; ?> onchange="admUpdatePrice()"><option value="keyword_search">Traffic từ khóa</option><option value="traffic_direct">Traffic Direct</option></select></div>
             <div id="admCreateKwWrap"><label <?php echo $lbl; ?>>Từ khóa <span style="color:red">*</span></label><input name="keyword" id="adm_keyword" <?php echo $inp; ?> placeholder="Từ khóa SEO"></div>
             <div id="admCreateGoTayWrap" style="grid-column:1/-1"><style>.adm-sw{display:flex;align-items:flex-start;gap:9px;margin-top:8px;cursor:pointer;user-select:none;position:relative}.adm-sw input{position:absolute;opacity:0;width:0;height:0;margin:0}.adm-sw-track{position:relative;flex:none;width:38px;height:21px;margin-top:1px;background:#c3c4c7;border-radius:999px;transition:background .15s}.adm-sw-track:after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;background:#fff;border-radius:50%;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}.adm-sw input:checked+.adm-sw-track{background:#2271b1}.adm-sw input:checked+.adm-sw-track:after{transform:translateX(17px)}.adm-sw input:focus-visible+.adm-sw-track{outline:2px solid #2271b1;outline-offset:2px}.adm-sw-txt{font-size:12px;line-height:1.45;color:#50575e}.adm-sw-txt b{color:#1d2327}.adm-sw-on,.adm-sw-off{min-width:28px;margin-left:5px;padding:0 5px;border-radius:3px;font-size:10px;font-weight:700;text-align:center}.adm-sw-on{display:none;background:#e7f3ff;color:#2271b1}.adm-sw-off{display:inline-block;background:#f0f0f1;color:#646970}.adm-sw input:checked~.adm-sw-txt .adm-sw-on{display:inline-block}.adm-sw input:checked~.adm-sw-txt .adm-sw-off{display:none}</style><label class="adm-sw"><input type="checkbox" value="1" name="kw_bat_go_tay" id="adm_kw_go_tay"><span class="adm-sw-track"></span><span class="adm-sw-txt"><b id="adm_go_tay_ten">Bắt gõ tay keyword</b><span class="adm-sw-on">ON</span><span class="adm-sw-off">OFF</span><br><span id="adm_go_tay_mo_ta">ON: mọi từ khoá của CAMP này đều phải gõ tay, chặn copy. OFF: không bắt gõ tay, user copy được.</span></span></label></div>
+<div id="admCreateChoPhepNguonWrap" style="grid-column:1/-1"><label class="adm-sw"><input type="checkbox" value="1" name="cho_phep_nguon" id="adm_cho_phep_nguon"><span class="adm-sw-track"></span><span class="adm-sw-txt"><b>Cho phép sitetop.net nhận camp này</b><span class="adm-sw-on">ON</span><span class="adm-sw-off">OFF</span><br><span>ON: khi camp đang chạy, cầu nối gửi camp sang sitetop.net để user bên đó làm; mã vẫn do widget .one cấp, khách hàng trả tiền theo .one. OFF (mặc định): chỉ chạy trên .one.</span></span></label></div>
             <div id="admCreateKhongCdWrap" style="grid-column:1/-1"><label class="adm-sw"><input type="checkbox" value="1" name="khong_doi_cd" id="adm_khong_cd"><span class="adm-sw-track"></span><span class="adm-sw-txt"><b>Không yêu cầu chuyển động</b><span class="adm-sw-on">ON</span><span class="adm-sw-off">OFF</span><br><span>ON: user KHÔNG phải cuộn trang / chạm / click trên web đích — vào web, bấm nút widget xác minh là đồng hồ chạy thẳng tới hết thời gian của camp rồi hiện mã. OFF: giữ nguyên như hiện nay (có chốt thao tác giữa chừng).</span></span></label></div>
             <div style="grid-column:1/-1"><label <?php echo $lbl; ?>>URL đích <span style="color:red">*</span></label><div id="admDestList"></div><button type="button" class="adm-dest-add" onclick="admAddDest('','admDestList')">+ Thêm URL</button><div class="adm-dest-hint">Có thể thêm nhiều URL, khác domain cũng được. User phải vào ĐÚNG một trong các URL này mới lấy được mã.</div></div>
             <div><label <?php echo $lbl; ?>>Loại traffic</label><select name="traffic_type" id="adm_traffic_type" <?php echo $inp; ?> onchange="admUpdatePrice()"><option value="1step">1 bước</option><option value="2step">2 bước</option><option value="nocode">Mã cố định</option></select></div>
@@ -589,7 +610,7 @@ function campBulkXacNhan(){
 ?>
 <tr>
     <?php if($bulk_tab): ?><td style="width:28px"><input type="checkbox" class="camp-chon" name="campaign_ids[]" value="<?php echo (int) $row->id; ?>" form="camp-bulk" onchange="campDem()"></td><?php endif; ?>
-    <td><strong style="color:#2271b1">#<?php echo $row->id; ?></strong></td>
+    <td><strong style="color:#2271b1">#<?php echo $row->id; ?></strong><?php if (!empty($row->cho_phep_nguon)) echo '<div style="font-size:10px;font-weight:700;color:#2F6FEB;margin-top:2px;white-space:nowrap" title="Cho phép sitetop.net nhận camp này">→ .net</div>'; ?></td>
     <td><strong><?php echo esc_html($row->customer_username ?? '—'); ?></strong></td>
     <td><?php
         $svc = $row->task_type ?? $row->campaign_type ?? 'keyword_search';
@@ -610,12 +631,14 @@ function campBulkXacNhan(){
         <div style="font-weight:600"<?php if (!empty($_cn)) echo ' title="' . esc_attr($_cn_tip) . '"'; ?>><span class="so-hn" style="color:#dba617"><?php echo intval($row->today_views ?? 0); ?></span>/<?php echo intval($row->daily_traffic ?? 10); ?><?php if (!empty($_cn)) echo ' <small style="color:#2271b1;font-weight:600">.net</small>'; ?></div>
         <?php if (!empty($_cn)) : ?><div style="font-size:10px;color:#787c82;white-space:nowrap">.one <b><?php echo (int)$_cn['pool']; ?></b> · .net <b><?php echo (int)$_cn['noi_bo']; ?></b></div><?php endif; ?>
         <?php endif; ?>
+        <?php if ( ! empty( $row->cho_phep_nguon ) && $_sl_pool > 0 ) : $_hn_net = (int) ( $_tu_net_hn[ (int) $row->id ] ?? 0 ); ?><div style="font-size:10px;color:#787c82;white-space:nowrap">từ .net <b><?php echo $_hn_net; ?></b> · nội bộ <b><?php echo max( 0, (int) ( $row->today_views ?? 0 ) - $_hn_net ); ?></b></div><?php endif; ?>
         <?php if ( empty( $_cn ) ) : ?><div><button type="button" class="button button-small" style="margin-top:3px;padding:0 6px;min-height:20px;height:20px;line-height:18px;font-size:10px" onclick="admSuaHomNay(<?php echo (int) $row->id; ?>)" title="Sửa view đã chạy HÔM NAY — tính luôn vào Đã chạy, tiền khách và hạn mức ngày">Sửa</button></div><?php endif; ?>
     </td>
     <td class="col-chay" data-camp-chay="<?php echo (int) $row->id; ?>" data-chay="<?php echo (int) $completed; ?>" data-gia="<?php echo esc_attr( (float) $row->price_per_view ); ?>">
         <div class="so-chay" style="font-weight:600"><?php echo number_format($completed); ?></div>
         <small class="tien-chay" style="color:#787c82"><?php echo sitetop_format_money($spent); ?></small>
         <?php if ( empty( $_cn ) ) : ?><div><button type="button" class="button button-small" style="margin-top:3px;padding:0 6px;min-height:20px;height:20px;line-height:18px;font-size:10px" onclick="admSuaChay(<?php echo (int) $row->id; ?>)" title="Sửa Đã chạy — khách tự đồng bộ Tổng views / Số dư / Đã chi theo phần chênh">Sửa</button></div><?php endif; ?>
+        <?php if ( ! empty( $row->cho_phep_nguon ) && $_sl_pool > 0 ) : ?><div style="font-size:10px;color:#787c82;white-space:nowrap">từ .net <b><?php echo number_format( (int) ( $_tu_net_tong[ (int) $row->id ] ?? 0 ) ); ?></b></div><?php endif; ?>
         <?php if (!empty($_cn)) : ?><div style="font-size:10px;color:#787c82;white-space:nowrap">.one đã chạy <b><?php echo number_format((int)$_cn_pool_tong); ?></b></div><?php endif; ?>
     </td>
     <td>
@@ -723,6 +746,7 @@ function campBulkXacNhan(){
             <div><label style="display:block;font-size:11px;font-weight:600;color:#50575e;margin-bottom:3px">Traffic/ngày</label><input id="admEditDaily" type="number" min="1" max="5000" oninput="admEditSoNgayTuQty()" style="width:100%;height:36px;border:1px solid #ddd;border-radius:6px;padding:0 10px;font-size:13px"></div>
         </div>
         <div id="admEditGoTayWrap" style="margin-bottom:12px"><style>.adm-sw{display:flex;align-items:flex-start;gap:9px;margin-top:8px;cursor:pointer;user-select:none;position:relative}.adm-sw input{position:absolute;opacity:0;width:0;height:0;margin:0}.adm-sw-track{position:relative;flex:none;width:38px;height:21px;margin-top:1px;background:#c3c4c7;border-radius:999px;transition:background .15s}.adm-sw-track:after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;background:#fff;border-radius:50%;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}.adm-sw input:checked+.adm-sw-track{background:#2271b1}.adm-sw input:checked+.adm-sw-track:after{transform:translateX(17px)}.adm-sw input:focus-visible+.adm-sw-track{outline:2px solid #2271b1;outline-offset:2px}.adm-sw-txt{font-size:12px;line-height:1.45;color:#50575e}.adm-sw-txt b{color:#1d2327}.adm-sw-on,.adm-sw-off{min-width:28px;margin-left:5px;padding:0 5px;border-radius:3px;font-size:10px;font-weight:700;text-align:center}.adm-sw-on{display:none;background:#e7f3ff;color:#2271b1}.adm-sw-off{display:inline-block;background:#f0f0f1;color:#646970}.adm-sw input:checked~.adm-sw-txt .adm-sw-on{display:inline-block}.adm-sw input:checked~.adm-sw-txt .adm-sw-off{display:none}</style><label class="adm-sw"><input type="checkbox" value="1" id="admEditKwGoTay"><span class="adm-sw-track"></span><span class="adm-sw-txt"><b id="admEditGoTayTen">Bắt gõ tay keyword</b><span class="adm-sw-on">ON</span><span class="adm-sw-off">OFF</span><br><span id="admEditGoTayMoTa">ON: mọi từ khoá của CAMP này đều phải gõ tay, chặn copy. OFF: không bắt gõ tay, user copy được.</span></span></label></div>
+<div id="admEditChoPhepNguonWrap" style="margin-bottom:12px"><label class="adm-sw"><input type="checkbox" value="1" id="admEditChoPhepNguon"><span class="adm-sw-track"></span><span class="adm-sw-txt"><b>Cho phép sitetop.net nhận camp này</b><span class="adm-sw-on">ON</span><span class="adm-sw-off">OFF</span><br><span>ON: cầu nối gửi camp sang sitetop.net (chỉ khi camp đang chạy). OFF: chỉ chạy trên .one — camp đang hiện bên .net sẽ tạm dừng ở lần đồng bộ kế (≤5 phút).</span></span></label></div>
         <div id="admEditKhongCdWrap" style="margin-bottom:12px"><label class="adm-sw"><input type="checkbox" value="1" id="admEditKhongCd"><span class="adm-sw-track"></span><span class="adm-sw-txt"><b>Không yêu cầu chuyển động</b><span class="adm-sw-on">ON</span><span class="adm-sw-off">OFF</span><br><span>ON: user KHÔNG phải cuộn trang / chạm / click trên web đích — vào web, bấm nút widget xác minh là đồng hồ chạy thẳng tới hết thời gian của camp rồi hiện mã. OFF: giữ nguyên như hiện nay (có chốt thao tác giữa chừng).</span></span></label></div>
         <div style="margin-bottom:12px">
             <div style="grid-column:1/-1"><label style="display:block;font-size:11px;font-weight:600;color:#50575e;margin-bottom:3px">URL đích <span style="color:red">*</span></label><div id="admEditDestList"></div><button type="button" class="adm-dest-add" onclick="admAddDest('','admEditDestList')">+ Thêm URL</button></div>
@@ -1013,6 +1037,7 @@ function openAdminEditCamp(id) {
         document.getElementById('admEditKw').value = c.keyword||'';
         document.getElementById('admEditKwGoTay').checked = String(c.kw_bat_go_tay || '0') === '1';
         document.getElementById('admEditKhongCd').checked = String(c.khong_doi_cd || '0') === '1';
+        var _cpn = document.getElementById('admEditChoPhepNguon'); if (_cpn) { _cpn.checked = String(c.cho_phep_nguon || '0') === '1'; document.getElementById('admEditChoPhepNguonWrap').style.display = c.la_guong ? 'none' : ''; }
         document.getElementById('admEditDaily').value = c.daily_traffic||10;
         var adl=document.getElementById('admEditDestList');
         if(adl){
@@ -1134,6 +1159,7 @@ document.getElementById('admEditCampForm').addEventListener('submit', function(e
     if (_admEditTaskType !== 'traffic_direct') fd.append('keyword', document.getElementById('admEditKw').value);
     if (_admEditTaskType === 'keyword_search' || _admEditTaskType === 'traffic_direct') fd.append('kw_bat_go_tay', document.getElementById('admEditKwGoTay').checked ? '1' : '0');
     fd.append('khong_doi_cd', document.getElementById('admEditKhongCd').checked ? '1' : '0');
+    var _cpn2 = document.getElementById('admEditChoPhepNguon'); if (_cpn2 && document.getElementById('admEditChoPhepNguonWrap').style.display !== 'none') fd.append('cho_phep_nguon', _cpn2.checked ? '1' : '0');
     admDestValues('admEditDestList').forEach(function(u){ fd.append('destination_urls[]', u); });
     fd.append('daily_traffic', document.getElementById('admEditDaily').value);
     fd.append('traffic_type', document.getElementById('admEditTT').value);

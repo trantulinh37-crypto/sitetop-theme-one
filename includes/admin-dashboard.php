@@ -171,6 +171,10 @@ function sitetop_ajax_admin_update_campaign() {
     if (isset($_POST['khong_doi_cd'])) {
         $_POST['khong_doi_cd'] = ($_POST['khong_doi_cd'] === '1') ? 1 : 0;
     }
+    // Cầu nối hai chiều (02/12/2026): cho sitetop.net nhận camp — cũng chỉ nhận đúng 0/1.
+    if (isset($_POST['cho_phep_nguon'])) {
+        $_POST['cho_phep_nguon'] = ($_POST['cho_phep_nguon'] === '1') ? 1 : 0;
+    }
     foreach (array('screenshot_desktop_url', 'screenshot_mobile_url', 'nocode_screenshot_url', 'step2_image_url', 'step2_target_url') as $col) {
         if (!empty($_POST[$col])) {
             $_POST[$col] = esc_url_raw($_POST[$col]);
@@ -315,6 +319,8 @@ function sitetop_ajax_admin_get_campaign() {
         'step2_image_url'=>$c->step2_image_url??'', 'step2_target_url'=>$c->step2_target_url??'',
         'kw_bat_go_tay'=>(int)($c->kw_bat_go_tay ?? 0),
         'khong_doi_cd'=>(int)($c->khong_doi_cd ?? 0),
+        'cho_phep_nguon'=>(int)($c->cho_phep_nguon ?? 0),
+        'la_guong'=>(function_exists('sitetop_cn_la_camp_nguon') && sitetop_cn_la_camp_nguon($c)) ? 1 : 0,   // camp nhận từ .net — không cho bật gửi ngược
         'serp_page'=>(int)($c->serp_page ?? 1),
         'completed'=>(int)($c->completed ?? 0),   // ô Số ngày: "đã chạy x lượt · còn ≈ y ngày" (14/11/2026)
         'ghi_chu'=>function_exists('sitetop_ghi_chu_camp_lay') ? sitetop_ghi_chu_camp_lay($c->id) : '', // ghi chú admin (14/11/2026)
