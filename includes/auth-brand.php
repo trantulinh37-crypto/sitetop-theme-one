@@ -5,9 +5,9 @@
    Trang dang nhap dung chu thay logo (.auth-logo{display:none} o page-login.php).
    Sua kich thuoc trong file nay KHONG doi gi tren site — da mac bay dung mot lan. */ ?>
 <div class="auth-brand">
-    <?php $ln_icon = get_option('sitetop_widget_icon',''); ?>
+    <?php /* 02/12: icon ST giống .net, không theo icon nút lấy mã. */ ?>
     <a href="<?php echo esc_url( home_url() ); ?>" class="auth-brand-logo">
-        <img src="<?php echo esc_url( $ln_icon ?: sitetop_logo_url('sitetop-logo.png') ); ?>" width="31" height="31" alt="" style="margin-right:6px;border-radius:50%">
+        <img src="<?php echo esc_url( sitetop_logo_url('sitetop-logo-net.png') ); ?>" width="31" height="31" alt="" style="margin-right:6px;border-radius:50%">
         SiteTop.one
     </a>
     <h1 id="brandTitle">Chia sẻ link.<br><span>Nhận thưởng.</span></h1>

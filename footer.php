@@ -19,9 +19,9 @@
 <div style="max-width:1200px;margin:0 auto;padding:0 24px">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:32px;margin-bottom:32px">
         <div style="max-width:320px">
-            <?php $ft_icon = get_option('sitetop_widget_icon',''); ?>
+            <?php /* 02/12: logo thương hiệu dùng icon ST giống .net, KHÔNG theo icon nút lấy mã (khiên). */ ?>
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-                <img class="ft-logo" src="<?php echo esc_url( $ft_icon ?: sitetop_logo_url('sitetop-logo.png') ); ?>" width="27" height="27" alt="" style="border-radius:50%">
+                <img class="ft-logo" src="<?php echo esc_url( sitetop_logo_url('sitetop-logo-net.png') ); ?>" width="27" height="27" alt="" style="border-radius:50%">
                 <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:17px"><span style="color:#fff">SITE</span><span style="background:linear-gradient(120deg,#38BDF8,#7DD3FC);-webkit-background-clip:text;background-clip:text;color:transparent">TOP</span></span>
             </div>
             <p style="font-size:13px;line-height:1.7;color:rgba(255,255,255,.45)">Nền tảng trung gian kết nối người cung cấp traffic và doanh nghiệp cần đẩy SEO từ khóa lên top Google.</p>
