@@ -608,7 +608,7 @@ function campBulkXacNhan(){
     $spent = $completed * floatval($row->price_per_view);
     $tt = $row->traffic_type ?? '1step';
 ?>
-<tr>
+<tr data-camp="<?php echo (int) $row->id; ?>"><?php /* 04/12/2026: thiếu thuộc tính này thì nút Sửa (view hôm nay / Đã chạy) không tìm ra dòng → bấm không có phản ứng */ ?>
     <?php if($bulk_tab): ?><td style="width:28px"><input type="checkbox" class="camp-chon" name="campaign_ids[]" value="<?php echo (int) $row->id; ?>" form="camp-bulk" onchange="campDem()"></td><?php endif; ?>
     <td><strong style="color:#2271b1">#<?php echo $row->id; ?></strong><?php if (!empty($row->cho_phep_nguon)) echo '<div style="font-size:10px;font-weight:700;color:#2F6FEB;margin-top:2px;white-space:nowrap" title="Cho phép sitetop.net nhận camp này">→ .net</div>'; ?></td>
     <td><strong><?php echo esc_html($row->customer_username ?? '—'); ?></strong></td>
