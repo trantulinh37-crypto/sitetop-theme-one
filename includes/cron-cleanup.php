@@ -182,7 +182,7 @@ function sitetop_sync_shortlink_counters() {
 
     $wpdb->query("UPDATE {$p}user_shortlinks sl SET
         total_clicks = (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id),
-        total_completed = (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id AND (step = 'verified' OR customer_paid = 1)),
+        total_completed = (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id AND customer_paid = 1),
         total_earnings = COALESCE((SELECT SUM(reward_amount) FROM {$p}shortlink_visits WHERE shortlink_id = sl.id AND reward_paid = 1), 0)");
 }
 
@@ -195,7 +195,7 @@ function sitetop_sync_campaign_counters() {
        includes/dieu-chinh-da-chay.php). Trước đây câu này chỉ đếm lượt thật nên cron hằng
        ngày xoá mất phần cộng thêm dù khách ĐÃ bị trừ tiền cho phần đó (lỗi 15→16/11). */
     $wpdb->query("UPDATE {$p}keyword_campaigns kc SET
-        completed = GREATEST(0, (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE campaign_id = kc.id AND (step = 'verified' OR customer_paid = 1))
+        completed = GREATEST(0, (SELECT COUNT(*) FROM {$p}shortlink_visits WHERE campaign_id = kc.id AND customer_paid = 1)
             + COALESCE((SELECT CAST(o.option_value AS SIGNED) FROM {$wpdb->options} o WHERE o.option_name = CONCAT('sitetop_dc_chay_', kc.id)), 0)),
         total_earnings = COALESCE((SELECT SUM(reward_amount) FROM {$p}shortlink_visits WHERE campaign_id = kc.id AND reward_paid = 1), 0)");
 }
@@ -207,7 +207,7 @@ function sitetop_sync_campaign_counters() {
    VÌ SAO: widget trên web đích gọi track_direct_click sau MỖI lần tải trang, và nút
    "Đổi nhiệm vụ" đóng phiên cũ bằng step='expired'. Cả hai trước đây không chừa lượt đã
    chốt xong, nên step 'verified' bị ghi đè ngược. Tiền hai đầu vẫn đúng và view của camp
-   cũng đếm đủ (mọi câu đếm dùng (step='verified' OR customer_paid=1)) — chỉ cái NHÃN và
+   cũng đếm đủ (mọi câu đếm dùng customer_paid=1) — chỉ cái NHÃN và
    cột Tổng thu nhập sai. Đo trên .net 25/09: 3.755 dòng, ~570 lượt/ngày.
 
    CHỈ NẮN PHẦN KHÔNG LÀM LỆCH BẤT KỲ CON SỐ NÀO:

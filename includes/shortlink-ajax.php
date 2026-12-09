@@ -1770,7 +1770,7 @@ function sitetop_ajax_mark_visit_expired() {
        Lượt bị chặn xong thì user đóng tab, beacon này chạy và ghi đè 'rejected' -> 'expired'.
        Bảng admin đọc "đã chốt" = (có verified_at) VÀ (step khác 'rejected'), nên mất dấu là
        lượt BỊ CHẶN hiện "Hoàn thành" — chủ site báo đúng chỗ này 26/09. Tiền hai đầu vẫn 0đ
-       (mọi câu đếm view dùng step='verified' OR customer_paid=1), chỉ dấu vết bị xoá.
+       (mọi câu đếm view dùng customer_paid=1), chỉ dấu vết bị xoá.
        Đo lúc sửa: .one 3/3 lượt nguồn giả mất dấu, .net 9/12. */
     $wpdb->query($wpdb->prepare(
         "UPDATE {$p}shortlink_visits SET step = 'expired'

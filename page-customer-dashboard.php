@@ -67,8 +67,8 @@ $camp_pages = max(1, ceil($camp_total / $camp_per));
 $camp_offset = ($camp_page - 1) * $camp_per;
 $my_campaigns = $wpdb->get_results( $wpdb->prepare(
     "SELECT kc.*, co.task_type,
-            (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND (step='verified' OR customer_paid=1)) as total_completed,
-            (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND (step='verified' OR customer_paid=1) AND DATE(created_at)=%s) as today_views
+            (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND customer_paid=1) as total_completed,
+            (SELECT COUNT(*) FROM {$prefix}shortlink_visits WHERE campaign_id=kc.id AND customer_paid=1 AND DATE(created_at)=%s) as today_views
      FROM {$prefix}keyword_campaigns kc
      LEFT JOIN {$prefix}customer_orders co ON kc.order_id = co.id
      WHERE kc.customer_id = %d AND kc.status != 'deleted'
@@ -77,10 +77,10 @@ if ( function_exists( 'sitetop_dc_chay_cong_vao_camp' ) ) sitetop_dc_chay_cong_v
 if ( function_exists( 'sitetop_dc_hn_cong_vao_camp' ) ) sitetop_dc_hn_cong_vao_camp( $my_campaigns, $today );
 $active_camps  = array_filter( $my_campaigns, function($c){ return $c->status==='active'; } );
 $total_views   = (int) $wpdb->get_var( $wpdb->prepare(
-    "SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND (v.step='verified' OR v.customer_paid=1)", $user_id ) );
+    "SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND v.customer_paid=1", $user_id ) );
 if ( function_exists( 'sitetop_dc_chay_cua_khach' ) ) $total_views = max( 0, $total_views + sitetop_dc_chay_cua_khach( $user_id ) ); // + lượt admin điều chỉnh Đã chạy (15/11/2026)
 $today_views   = (int) $wpdb->get_var( $wpdb->prepare(
-    "SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND (v.step='verified' OR v.customer_paid=1) AND DATE(v.created_at)=%s", $user_id, $today ) );
+    "SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND v.customer_paid=1 AND DATE(v.created_at)=%s", $user_id, $today ) );
 if ( function_exists( 'sitetop_dc_hn_cua_khach' ) ) $today_views = max( 0, $today_views + sitetop_dc_hn_cua_khach( $user_id, $today ) ); // (15/11/2026)
 
 $dep_total = (int) $wpdb->get_var( $wpdb->prepare("SELECT COUNT(*) FROM {$prefix}customer_deposits WHERE customer_id=%d AND (visible IS NULL OR visible = 1)", $user_id) );
@@ -135,7 +135,7 @@ $chart=array();
 $_dc_bd = function_exists( 'sitetop_dc_bd_cua_khach' ) ? sitetop_dc_bd_cua_khach( $user_id ) : array(); // + lượt admin tăng/giảm theo ngày sửa (15/11/2026)
 for($i=29;$i>=0;$i--){
     $d=date('Y-m-d',strtotime("-{$i} days",strtotime(sitetop_current_time())));
-    $v=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND (v.step='verified' OR v.customer_paid=1) AND DATE(v.created_at)=%s",$user_id,$d));
+    $v=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$prefix}shortlink_visits v INNER JOIN {$prefix}keyword_campaigns kc ON v.campaign_id=kc.id WHERE kc.customer_id=%d AND v.customer_paid=1 AND DATE(v.created_at)=%s",$user_id,$d));
     $spent=(float)$wpdb->get_var($wpdb->prepare("SELECT GREATEST(0, -COALESCE(SUM(amount),0)) FROM {$prefix}customer_transactions WHERE customer_id=%d AND type='campaign_view' AND DATE(created_at)=%s",$user_id,$d));
     $v = max( 0, $v + (int) ( $_dc_bd[ $d ] ?? 0 ) );
     $chart[]=array('date'=>date('d/m',strtotime($d)),'views'=>$v,'spent'=>$spent);
@@ -1135,7 +1135,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
 <?php
 /* THỐNG KÊ CAMP THEO NGÀY (25/09/2026) — chọn camp + chọn ngày, ra số view của đúng ngày đó.
    Đếm bằng sitetop_customer_camp_views_ngay(), tức CÙNG công thức với ô "Hôm nay" sẵn có
-   ((step='verified' OR customer_paid=1) theo DATE(created_at)) nên hai chỗ không bao giờ lệch số.
+   (customer_paid=1 theo DATE(created_at)) nên hai chỗ không bao giờ lệch số.
    Dùng form GET đi chung cơ chế ?tab= có sẵn — giống ô tìm kiếm của Lịch sử hoàn thành — nên
    không thêm cổng ajax nào mới. Danh sách camp LOẠI camp đã xoá, đúng như bảng chiến dịch ngay
    bên dưới (chủ site chốt 25/09: xoá là biến mất, không tra lại lịch sử được); hàm đếm cũng tự
