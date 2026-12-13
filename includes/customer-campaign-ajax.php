@@ -172,13 +172,14 @@ add_action( 'wp_ajax_sitetop_customer_create_campaign', function() {
     $new_campaign_id = (int) $wpdb->insert_id;
     if ( ! $new_campaign_id ) wp_send_json_error( 'Lỗi tạo chiến dịch' );
 
+    // Khách bật TỰ DUYỆT (10/12/2026) → duyệt ngay như admin bấm Duyệt; không qua được kiểm thì vẫn Chờ duyệt.
+    $_da_tu_duyet = function_exists( 'sitetop_tu_duyet_sau_tao' ) && sitetop_tu_duyet_sau_tao( $new_campaign_id, $user_id );
+    // Báo SAU khi tự duyệt (13/12/2026): tin nhắn ghi đúng trạng thái, camp đã tự duyệt thì không kèm nút Duyệt.
     // Thông báo admin (Telegram nếu bật, ngược lại email) — đây là đường tạo campaign của KHÁCH
     // qua dashboard; trước đây KHÔNG gọi notify nên admin "im lặng không biết" (lesson #4).
     if ( function_exists( 'sitetop_send_new_campaign_email' ) ) {
         sitetop_send_new_campaign_email( $new_campaign_id );
     }
-    // Khách bật TỰ DUYỆT (10/12/2026) → duyệt ngay như admin bấm Duyệt; không qua được kiểm thì vẫn Chờ duyệt.
-    $_da_tu_duyet = function_exists( 'sitetop_tu_duyet_sau_tao' ) && sitetop_tu_duyet_sau_tao( $new_campaign_id, $user_id );
 
     delete_transient( 'sitetop_eligible_campaigns' );
     wp_send_json_success( $_da_tu_duyet ? 'Chiến dịch đã được tạo và tự động duyệt' : 'Chiến dịch đã được tạo thành công' );
@@ -460,8 +461,12 @@ add_action( 'wp_ajax_sitetop_customer_edit_campaign', function() {
         if ( ( $data['status'] ?? $campaign->status ) !== 'pending' ) wp_send_json_success( 'Đã cập nhật chiến dịch' );
         $_kq_duyet = sitetop_tu_duyet_sau_sua( $campaign_id, $user_id );
         if ( $_kq_duyet === true ) wp_send_json_success( 'Đã cập nhật và tự động duyệt — thay đổi áp dụng ngay' );
+        if ( $campaign->status !== 'pending' && function_exists( 'sitetop_tele_bao_camp_sua' ) ) sitetop_tele_bao_camp_sua( $campaign_id );
         wp_send_json_success( 'Đã cập nhật. Chiến dịch đang Chờ duyệt' . ( is_string( $_kq_duyet ) ? ' (chưa tự động duyệt được: ' . $_kq_duyet . ')' : '' ) . '.' );
     }
+
+    // Camp vừa về Chờ duyệt → báo nhóm Telegram kèm nút Duyệt (chỉ khi đã bật ra lệnh qua Telegram).
+    if ( $needs_reapproval && $campaign->status !== 'pending' && function_exists( 'sitetop_tele_bao_camp_sua' ) ) sitetop_tele_bao_camp_sua( $campaign_id );
 
     $msg = $needs_reapproval && $campaign->status !== 'pending'
         ? 'Đã cập nhật. Chiến dịch chuyển về Chờ duyệt.'

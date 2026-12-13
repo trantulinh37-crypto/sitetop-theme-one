@@ -225,7 +225,7 @@ function sitetop_send_deposit_email( $deposit_id ) {
             'Số tiền'     => sitetop_format_money($dep->amount),
             'Phương thức' => strtoupper($dep->payment_method ?? ''),
             'Thời gian'   => $dep->created_at,
-        ) );
+        ), function_exists( 'sitetop_tele_nut_don' ) ? sitetop_tele_nut_don( $dep ) : null );
         return;
     }
 
@@ -581,7 +581,8 @@ function sitetop_send_new_campaign_email( $campaign_id ) {
         $rows['Giá/view']     = sitetop_format_money($c->price_per_view);
         $rows['Traffic/ngày'] = number_format($c->daily_traffic);
         $rows['Thời gian']    = $c->created_at;
-        sitetop_telegram_notify_admin( '📢 Chiến dịch mới cần duyệt', $rows );
+        sitetop_telegram_notify_admin( $c->status === 'pending' ? '📢 Chiến dịch mới cần duyệt' : '📢 Chiến dịch mới (đã tự động duyệt)', $rows,
+            function_exists( 'sitetop_tele_nut_camp' ) ? sitetop_tele_nut_camp( $c ) : null );
         return;
     }
 

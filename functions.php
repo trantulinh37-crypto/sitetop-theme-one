@@ -812,6 +812,7 @@ $includes = array(
     'email-notifications',    // Email system
     'email-hang-loat',          // 30/11/2026: gửi email hàng loạt cho User (hàng đợi, hạn mức/ngày)
     'telegram-notifications', // Admin Telegram bot notifications (thay email khi bật)
+    'tele-ra-lenh',           // Ra lệnh qua Telegram: /nap cộng tiền khách, nút duyệt camp/đơn nạp (13/12/2026)
     'report-autopause',       // Tự tạm dừng camp khi >=5 IP báo lỗi/giờ + Telegram admin
     'low-balance-alerts',     // Low balance alerts
     'cron-cleanup',           // Cron jobs, counter sync

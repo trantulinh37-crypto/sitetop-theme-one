@@ -46,7 +46,7 @@ if(isset($_POST['sitetop_save_settings']) && wp_verify_nonce($_POST['_wpnonce'],
         'email_deposit_pending','email_deposit_approved','email_deposit_rejected',
         'email_report_error','email_campaign_new','email_source_approved','email_source_rejected',
         // Telegram admin notifications (token + chat id)
-        'report_telegram_bot_token','report_telegram_chat_id',
+        'report_telegram_bot_token','report_telegram_chat_id','tele_lenh_ids',
         // Integrations
         'imgbb_api_key','contact_telegram','contact_signal','contact_facebook','contact_zalo','contact_email',
         // Page Unlock
@@ -645,6 +645,18 @@ function ddosPermUnblock(btn,ip){
         <strong>Hướng dẫn:</strong> @BotFather → <code>/newbot</code> → lấy <em>Token</em> → bấm <code>/start</code> bot của bạn → lấy <em>Chat ID</em> (@userinfobot cho cá nhân; group/channel dùng <code>-100...</code> và phải thêm bot vào, channel cần bot làm admin) → dán vào trên + <em>Test gửi</em> → Lưu.<br>
         <strong>Lưu ý:</strong> Chat ID <u>khác</u> ID của bot (số trước dấu <code>:</code> trong token) — dán nhầm sẽ báo <em>"bot can't send messages to the bot"</em>.
     </div>
+    <h3 style="margin:20px 0 8px;font-size:13px;font-weight:700;color:#1d2327">Ra lệnh qua Telegram: nạp tiền, duyệt camp</h3>
+    <div class="ln-field"><label>ID được ra lệnh</label><input type="text" name="tele_lenh_ids" value="<?php echo esc_attr(_lno('tele_lenh_ids','')); ?>" placeholder="VD: 123456789, 987654321"><div class="unit">ID Telegram của từng người, cách nhau dấu phẩy. Người có trong danh sách này <strong>cộng được tiền cho khách</strong>, chỉ khai người bạn tin. Người khác trong nhóm gõ lệnh sẽ bị từ chối. Lấy ID: gõ <code>/id</code> trong nhóm sau khi bật.</div></div>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="button button-primary" onclick="teleCongTac('bat')">Bật nhận lệnh</button>
+        <button type="button" class="button" onclick="teleCongTac('tat')">Tắt</button>
+        <button type="button" class="button" onclick="teleCongTac('xem')">Xem trạng thái</button>
+        <span id="tele_lenh_kq" style="font-size:12px;line-height:28px"></span>
+    </div>
+    <div style="font-size:11px;color:#787c82;margin-top:10px;line-height:1.7">
+        <code>/nap tenkhach 5200000</code> cộng tiền ngay, có nút Hoàn tác trong 30 phút · <code>/sodu tenkhach</code> · <code>/choduyet</code> · <code>/duyet 1234</code> · <code>/tuchoi 1234 lý do</code>. Số tiền viết được: 5200000, 5.200.000, 5tr2, 500k.<br>
+        Đổi Bot Token thì Lưu rồi bấm <em>Bật nhận lệnh</em> lại một lần.
+    </div>
 </div>
 
 <div class="ln-section">
@@ -693,6 +705,13 @@ function testTelegram(){
     var fd=new FormData();fd.append('action','sitetop_test_telegram');fd.append('nonce','<?php echo wp_create_nonce("sitetop_admin_nonce"); ?>');fd.append('token',token);fd.append('chat_id',chat);
     fetch('<?php echo admin_url("admin-ajax.php"); ?>',{method:'POST',body:fd,credentials:'same-origin'}).then(function(x){return x.json()}).then(function(x){
         r.textContent=x.success?('✓ '+x.data):('✗ '+(x.data||'Lỗi'));r.style.color=x.success?'#46b450':'#dc3232';
+    }).catch(function(){r.textContent='Lỗi kết nối';r.style.color='#dc3232';});
+}
+function teleCongTac(lam){
+    var r=document.getElementById('tele_lenh_kq');r.textContent='Đang xử lý...';r.style.color='#666';
+    var fd=new FormData();fd.append('action','sitetop_tele_cong_tac');fd.append('nonce','<?php echo wp_create_nonce("sitetop_admin_nonce"); ?>');fd.append('lam',lam);
+    fetch('<?php echo admin_url("admin-ajax.php"); ?>',{method:'POST',body:fd,credentials:'same-origin'}).then(function(x){return x.json()}).then(function(x){
+        r.textContent=(x.success?'✓ ':'✗ ')+(x.data||'Lỗi');r.style.color=x.success?'#46b450':'#dc3232';
     }).catch(function(){r.textContent='Lỗi kết nối';r.style.color='#dc3232';});
 }
 function testSmtp(){

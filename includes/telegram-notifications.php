@@ -39,7 +39,7 @@ function sitetop_telegram_esc( $s ) {
  *
  * @return array{success:bool,error:string}
  */
-function sitetop_telegram_send( $token, $chat_id, $text, $blocking = true ) {
+function sitetop_telegram_send( $token, $chat_id, $text, $blocking = true, $them = array() ) {
 	$token   = trim( (string) $token );
 	$chat_id = trim( (string) $chat_id );
 	if ( $token === '' || $chat_id === '' ) {
@@ -56,7 +56,7 @@ function sitetop_telegram_send( $token, $chat_id, $text, $blocking = true ) {
 			'text'                     => $text,
 			'parse_mode'               => 'HTML',
 			'disable_web_page_preview' => 'true',
-		),
+		) + (array) $them, // vd reply_markup: nút Duyệt / Từ chối (13/12/2026)
 	);
 
 	// Non-blocking: bắn 1 lần rồi nhả ngay, không đọc phản hồi, không retry.
@@ -98,7 +98,7 @@ function sitetop_telegram_send( $token, $chat_id, $text, $blocking = true ) {
  * @param array  $rows  array( 'Nhãn' => 'Giá trị' ). Giá trị rỗng/null sẽ được bỏ qua. Mọi giá trị được HTML-escape.
  * @return bool Gửi thành công hay không.
  */
-function sitetop_telegram_notify_admin( $title, $rows ) {
+function sitetop_telegram_notify_admin( $title, $rows, $nut = null ) {
 	$token = sitetop_get_option( 'report_telegram_bot_token', '' );
 	$chat  = sitetop_get_option( 'report_telegram_chat_id', '' );
 
@@ -125,7 +125,8 @@ function sitetop_telegram_notify_admin( $title, $rows ) {
 
 	// Non-blocking: notify chạy trong request của khách (tạo đơn nạp/campaign, báo lỗi) → KHÔNG được
 	// làm chậm/treo request. Bắn-và-quên; nếu cần kiểm tra cấu hình thì dùng nút Test (blocking).
-	$res = sitetop_telegram_send( $token, $chat, $text, false );
+	$res = sitetop_telegram_send( $token, $chat, $text, false,
+		$nut ? array( 'reply_markup' => wp_json_encode( array( 'inline_keyboard' => $nut ) ) ) : array() );
 	return $res['success'];
 }
 
