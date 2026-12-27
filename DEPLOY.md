@@ -9,7 +9,7 @@ sửa code → git push origin main → GitHub webhook → deploy-webhook.php �
 | Repo | `trantulinh37-crypto/sitetop-theme-one` (public — bắt buộc, xem dưới) |
 | Webhook | id `674797432`, sự kiện `push` |
 | Endpoint | `https://sitetop.one/wp-content/themes/sitetop-theme-one/deploy-webhook.php` |
-| Thư mục trên máy chủ | `/home/ykeosvwc/sitetop.one/wp-content/themes/sitetop-theme-one` |
+| Thư mục trên máy chủ | `~/sitetop.one/wp-content/themes/sitetop-theme-one` |
 | Secret | trong `deploy-config.php` (gitignore, quyền 600, **riêng** của sitetop.one) |
 
 ## Vì sao repo phải để public
@@ -28,7 +28,7 @@ gh api 'repos/trantulinh37-crypto/sitetop-theme-one/hooks/674797432/deliveries?p
 GitHub **không** đảm bảo deploy thành công. Muốn chắc thì kiểm commit thật trên máy chủ:
 
 ```bash
-ssh -i ~/.ssh/azdigi_sitetop -p 2210 ykeosvwc@103.221.223.48 \
+ssh <máy chủ — địa chỉ ở hồ sơ riêng, KHÔNG ghi vào repo công khai> \
   'cd ~/sitetop.one/wp-content/themes/sitetop-theme-one && git log --oneline -1'
 ```
 

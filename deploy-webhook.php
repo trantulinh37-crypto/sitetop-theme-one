@@ -29,7 +29,7 @@ if ($event === 'push') {
     }
 }
 
-$repo_path = '/home/ykeosvwc/sitetop.one/wp-content/themes/sitetop-theme-one';
+$repo_path = __DIR__;
 
 // Ensure on main branch (not detached HEAD), then pull
 $output = [];

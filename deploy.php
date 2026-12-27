@@ -2,9 +2,9 @@
 date_default_timezone_set( 'Asia/Ho_Chi_Minh' );
 require_once __DIR__ . '/deploy-config.php';
 $secret    = SITETOP_DEPLOY_KEY;
-$repo_path = '/home/ykeosvwc/sitetop.one/wp-content/themes/sitetop-theme-one';
+$repo_path = __DIR__;
 $branch    = 'main';
-$log_file  = '/home/ykeosvwc/sitetop.one/deploy-log.txt';
+$log_file  = dirname( __DIR__, 3 ) . '/deploy-log.txt';
 
 function deploy_log($msg) { global $log_file; file_put_contents($log_file, "[".date('Y-m-d H:i:s')."] $msg\n", FILE_APPEND|LOCK_EX); }
 
